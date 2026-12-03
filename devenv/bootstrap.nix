@@ -32,18 +32,7 @@ let
   absStaticBinDir = "${absStaticDir}/bin";
   absStaticBinSh = "${absStaticBinDir}/sh";
 
-  #   absChufangSecretsTmp = builtins.readFile inputs.chufang-secrets-tmp.outPath;
-  #   absChufangSecretsLink = builtins.readFile inputs.chufang-secrets-link.outPath;
-  relativeChufangSecretsDir = "${chufangFlakeDir}/.secrets";
-  absChufangSecretsDir = "${absChufangFlakeDir}/.secrets";
   nixosMntConstants = import ../nixos/mnt-constants.nix;
-  nixAccessTokensSecretsDir = nixosMntConstants.nixAccessTokensSecretsDir;
-  relativeChufangSecretsNixAccessTokensDir = "${relativeChufangSecretsDir}/nix-access-tokens";
-  absChufangSecretsNixAccessTokensDir = "${absChufangSecretsDir}/nix-access-tokens";
-
-  #   absChufangSecretsTmpNixAccessTokensSecretsDir = "${absChufangSecretsTmp}/nix-access-tokens";
-  #   relativeChufangSecretsLink = util.relativeFromTo absDevenvRoot absChufangSecretsLink;
-  #   relativeChufangSecretsNixAccessTokensDir = "${relativeChufangSecretsLink}/nix-access-tokens";
 
   hostNixMnt = nixosMntConstants.hostNixMnt;
   persistNixMnt = nixosMntConstants.persistNixMnt;
@@ -70,27 +59,6 @@ in
         '';
         before = [ "devenv:enterShell" ];
       };
-    # "infra:env:CHUFANG_FLAKE_DIR" = {
-    #   exec = ''
-    #     if SECRET=$(echo $CHUFANG_FLAKE_DIR 2>/dev/null); then
-    #       echo $SECRET > ${chufangFlakeDirFilePath}
-    #     fi
-    #   '';
-    #   status = ''
-    #     CUR_DIR=$(echo $CHUFANG_FLAKE_DIR)
-    #     if [ -f ${chufangFlakeDirFilePath} ]; then
-    #       OLD_DIR=$(cat ${chufangFlakeDirFilePath})
-    #       if [ "$CUR_DIR" = "$OLD_DIR" ]; then
-    #         exit 0
-    #       else
-    #         exit 1
-    #       fi
-    #     else
-    #       exit 1
-    #     fi
-    #   '';
-    #   before = [ "devenv:enterShell" ];
-    # };
     "infra:static:sh" =
       let
         pkgsSh = "${pkgs.pkgsStatic.bash}/bin/bash";
@@ -113,31 +81,10 @@ in
         '';
         before = [ "devenv:enterShell" ];
       };
-    "infra:secrets:GITHUB_TOKEN" = {
-      exec = ''
-        mkdir -p ${relativeChufangSecretsNixAccessTokensDir}
-        if SECRET=$(secretspec get GITHUB_TOKEN 2>/dev/null); then
-          echo -n "$SECRET" > "${relativeChufangSecretsNixAccessTokensDir}/GITHUB_TOKEN.secret"
-          chmod 600 "${relativeChufangSecretsNixAccessTokensDir}/GITHUB_TOKEN.secret"
-        fi
-      '';
-      status = ''
-        mkdir -p ${relativeChufangSecretsNixAccessTokensDir}
-        OLD_SECRET=$(cat ${relativeChufangSecretsNixAccessTokensDir}/GITHUB_TOKEN.secret 2>/dev/null)
-        CUR_SECRET=$(secretspec get GITHUB_TOKEN 2>/dev/null)
-        if [ "$OLD_SECRET" = "$CUR_SECRET" ]; then
-          exit 0
-        else
-          exit 1
-        fi
-      '';
-      before = [ "devenv:enterShell" ];
-    };
   };
 
   packages = with pkgs; [
     bashInteractive
-    secretspec
   ];
 
   devcontainer.settings = with pkgs.lib; {
@@ -177,20 +124,10 @@ in
     ];
 
     mounts = [
-      #   {
-      #     source = absChufangSecretsTmp;
-      #     target = "\${containerWorkspaceFolder}/" + relativeChufangSecretsLink;
-      #     type = "bind";
-      #   }
       {
         source = absStaticBinSh;
         target = "/bin/sh";
         type = "bind";
-      }
-      {
-        source = absChufangSecretsNixAccessTokensDir;
-        target = nixAccessTokensSecretsDir;
-        type = "bind,readonly";
       }
       {
         source = "/nix";
@@ -326,7 +263,7 @@ in
     '';
 
     updateContentCommand = ''
-      
+
     '';
   };
 }
